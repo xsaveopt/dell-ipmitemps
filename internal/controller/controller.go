@@ -189,7 +189,10 @@ func (c *Controller) poll(ctx context.Context) {
 	}
 
 	if target == c.lastSpeed {
-		c.log.Debug("fan speed unchanged", "percent", target)
+		c.log.Debug("reasserting fan speed", "percent", target)
+		if err := c.ipmi.SetSpeed(ctx, target); err != nil {
+			c.log.Warn("failed to reassert fan speed", "err", err)
+		}
 		return
 	}
 

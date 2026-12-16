@@ -151,8 +151,8 @@ func TestRunRestoresLastSpeedFromState(t *testing.T) {
 	if err := runOnePoll(t, c, ds); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
-	if fi.count("SetSpeed") != 0 {
-		t.Errorf("SetSpeed called %d times, want none when the restored speed matches the curve", fi.count("SetSpeed"))
+	if fi.count("SetSpeed") != 1 || fi.lastSpeed() != 55 {
+		t.Errorf("speeds = %v, want the restored speed reasserted once", fi.speeds)
 	}
 }
 

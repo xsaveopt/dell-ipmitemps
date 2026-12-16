@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -146,8 +147,8 @@ func TestPollFloorWinsOverHold(t *testing.T) {
 	if fi.lastSpeed() != 67 {
 		t.Errorf("speed = %d, want the floor to beat the hold", fi.lastSpeed())
 	}
-	if fi.count("SetSpeed") != 2 {
-		t.Errorf("speeds = %v, want only the curve then the floor", fi.speeds)
+	if !slices.Equal(fi.speeds, []int{20, 67, 67}) {
+		t.Errorf("speeds = %v, want the curve then the floor held", fi.speeds)
 	}
 }
 

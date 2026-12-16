@@ -273,15 +273,18 @@ func TestPollTakesTheHottestSensor(t *testing.T) {
 	}
 }
 
-func TestPollSkipsRedundantSetSpeed(t *testing.T) {
+func TestPollReassertsUnchangedSpeed(t *testing.T) {
 	c, ds, fi := newHarness(t, baseConfig())
 	ds.temps["cpu_temp"] = 65
 
 	c.poll(context.Background())
 	c.poll(context.Background())
 
-	if fi.count("SetSpeed") != 1 {
-		t.Errorf("SetSpeed called %d times, want 1 for an unchanged target", fi.count("SetSpeed"))
+	if fi.count("SetSpeed") != 2 {
+		t.Errorf("SetSpeed called %d times, want 2 so an external change is overwritten", fi.count("SetSpeed"))
+	}
+	if fi.speeds[0] != fi.speeds[1] {
+		t.Errorf("speeds = %v, want the same speed reasserted", fi.speeds)
 	}
 }
 
