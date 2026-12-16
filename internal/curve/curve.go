@@ -6,6 +6,7 @@ type Reading struct {
 	Name   string
 	Temp   float64
 	Weight float64
+	Curve  []config.CurvePoint
 }
 
 func Speed(points []config.CurvePoint, temp float64) int {
@@ -32,7 +33,11 @@ func Speed(points []config.CurvePoint, temp float64) int {
 func ComputeFanSpeed(points []config.CurvePoint, minSpeed int, readings []Reading) int {
 	maxSpeed := minSpeed
 	for _, r := range readings {
-		raw := Speed(points, r.Temp)
+		pts := points
+		if len(r.Curve) > 0 {
+			pts = r.Curve
+		}
+		raw := Speed(pts, r.Temp)
 		weighted := int(float64(minSpeed) + (float64(raw)-float64(minSpeed))*r.Weight)
 		if weighted > maxSpeed {
 			maxSpeed = weighted

@@ -101,9 +101,10 @@ type IPMI struct {
 }
 
 type Sensor struct {
-	Name   string  `yaml:"name"`
-	Query  string  `yaml:"query"`
-	Weight float64 `yaml:"weight"`
+	Name     string       `yaml:"name"`
+	Query    string       `yaml:"query"`
+	Weight   float64      `yaml:"weight"`
+	FanCurve []CurvePoint `yaml:"fan_curve"`
 }
 
 type CurvePoint struct {
@@ -241,18 +242,15 @@ func (c *Config) validate() error {
 		if s.Weight <= 0 {
 			return fmt.Errorf("sensors[%d] %q: weight must be greater than 0", i, s.Name)
 		}
+		if s.FanCurve != nil {
+			if err := validateCurve(fmt.Sprintf("sensors[%d] %q: fan_curve", i, s.Name), s.FanCurve); err != nil {
+				return err
+			}
+		}
 	}
 
-	if len(c.FanCurve) == 0 {
-		return errors.New("at least one fan_curve breakpoint is required")
-	}
-	for i, p := range c.FanCurve {
-		if p.Percent < 0 || p.Percent > 100 {
-			return fmt.Errorf("fan_curve[%d]: percent %d out of range 0-100", i, p.Percent)
-		}
-		if i > 0 && p.Temp <= c.FanCurve[i-1].Temp {
-			return fmt.Errorf("fan_curve[%d]: temp %g must be greater than the previous breakpoint", i, p.Temp)
-		}
+	if err := validateCurve("fan_curve", c.FanCurve); err != nil {
+		return err
 	}
 
 	if c.MinFanSpeed < 0 || c.MinFanSpeed > 100 {
@@ -325,6 +323,21 @@ func (c *Config) validate() error {
 		}
 		if pp.Decay <= 0 || pp.Decay > 1 {
 			return fmt.Errorf("process_prediction.decay %g out of range (0,1]", pp.Decay)
+		}
+	}
+	return nil
+}
+
+func validateCurve(field string, points []CurvePoint) error {
+	if len(points) == 0 {
+		return fmt.Errorf("at least one %s breakpoint is required", field)
+	}
+	for i, p := range points {
+		if p.Percent < 0 || p.Percent > 100 {
+			return fmt.Errorf("%s[%d]: percent %d out of range 0-100", field, i, p.Percent)
+		}
+		if i > 0 && p.Temp <= points[i-1].Temp {
+			return fmt.Errorf("%s[%d]: temp %g must be greater than the previous breakpoint", field, i, p.Temp)
 		}
 	}
 	return nil

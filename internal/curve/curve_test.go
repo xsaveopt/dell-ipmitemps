@@ -167,3 +167,37 @@ func TestSpeedNonMonotonicPercentInterpolatesEachSegment(t *testing.T) {
 		}
 	}
 }
+
+func TestComputeFanSpeedSensorCurveOverridesGlobal(t *testing.T) {
+	hot := []config.CurvePoint{
+		{Temp: 75, Percent: 10},
+		{Temp: 85, Percent: 60},
+		{Temp: 90, Percent: 100},
+	}
+	cases := []struct {
+		temp float64
+		want int
+	}{
+		{70, 10},
+		{80, 35},
+		{85, 60},
+		{90, 100},
+	}
+	for _, tc := range cases {
+		readings := []Reading{{Name: "card", Temp: tc.temp, Weight: 1, Curve: hot}}
+		if got := ComputeFanSpeed(testCurve, 10, readings); got != tc.want {
+			t.Errorf("ComputeFanSpeed at %g = %d, want %d", tc.temp, got, tc.want)
+		}
+	}
+}
+
+func TestComputeFanSpeedMixesSensorAndGlobalCurves(t *testing.T) {
+	hot := []config.CurvePoint{{Temp: 75, Percent: 10}, {Temp: 90, Percent: 100}}
+	readings := []Reading{
+		{Name: "card", Temp: 73, Weight: 1, Curve: hot},
+		{Name: "cpu", Temp: 50, Weight: 1},
+	}
+	if got := ComputeFanSpeed(testCurve, 10, readings); got != 30 {
+		t.Errorf("ComputeFanSpeed = %d, want 30 from the global curve", got)
+	}
+}

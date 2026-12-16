@@ -133,7 +133,7 @@ func (c *Controller) poll(ctx context.Context) {
 		if temp > maxTemp {
 			maxTemp = temp
 		}
-		readings = append(readings, curve.Reading{Name: s.Name, Temp: temp, Weight: s.Weight})
+		readings = append(readings, curve.Reading{Name: s.Name, Temp: temp, Weight: s.Weight, Curve: s.FanCurve})
 	}
 
 	c.consecutiveFailures = 0

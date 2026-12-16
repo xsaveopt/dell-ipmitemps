@@ -33,6 +33,8 @@ ipmi:
 # Each sensor pairs a PromQL query with a weight. Weight controls how
 # aggressively this sensor drives the fan: 1.0 uses the curve as-is, 0.8
 # softens the response. The highest weighted speed across sensors wins.
+# A sensor with its own fan_curve uses it instead of the global one,
+# for parts that run hot by design and only need cooling near their limit.
 # Examples use node_exporter metrics — adjust to match your environment.
 sensors:
   - name: cpu
@@ -41,6 +43,10 @@ sensors:
   - name: nvme
     query: max(node_hwmon_temp_celsius{chip=~"nvme.*",sensor="temp1"})
     weight: 0.8
+    fan_curve:
+      - { temp: 50, percent: 10 }
+      - { temp: 65, percent: 40 }
+      - { temp: 75, percent: 100 }
   - name: ambient
     query: node_hwmon_temp_celsius{chip="acpitz",sensor="temp1"}
     weight: 0.6

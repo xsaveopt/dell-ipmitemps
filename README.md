@@ -29,7 +29,7 @@ config.yaml.example documents every option and makes a good starting copy.
 | --- | --- |
 | `datasource` | `type` is `prometheus` or `grafana`, with a `url` for Prometheus, or a `url`, `token` and `datasource_uid` for Grafana |
 | `ipmi` | `local: true` uses /dev/ipmi0, and `local: false` connects to `host` with `user` and `pass` over LAN+ |
-| `sensors` | List of `{ name, query, weight }`, where the weight scales how far above `min_fan_speed` that sensor can push the fans |
+| `sensors` | List of `{ name, query, weight }`, where the weight scales how far above `min_fan_speed` that sensor can push the fans, plus an optional `fan_curve` that this sensor uses in place of the global one |
 | `fan_curve` | `{ temp, percent }` breakpoints in ascending temperature, interpolated linearly, with the first point's percent below it and 100 at or past the last point |
 | `min_fan_speed` | Lowest speed the daemon ever commands |
 | `poll_interval` | Seconds between polls |

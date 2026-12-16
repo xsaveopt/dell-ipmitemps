@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -69,6 +70,28 @@ func TestLoadMinimal(t *testing.T) {
 	}
 	if c.PollInterval != 30 || c.MaxFetchFailures != 3 || c.FetchFailureFanSpeed != 100 {
 		t.Errorf("defaults not applied: %+v", c)
+	}
+}
+
+func TestLoadSensorFanCurve(t *testing.T) {
+	body := strings.Replace(minimalYAML, "    weight: 1\n", "    weight: 1\n    fan_curve:\n      - { temp: 75, percent: 10 }\n      - { temp: 90, percent: 100 }\n", 1)
+	c, err := Load(writeConfig(t, body))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	want := []CurvePoint{{Temp: 75, Percent: 10}, {Temp: 90, Percent: 100}}
+	if !slices.Equal(c.Sensors[0].FanCurve, want) {
+		t.Errorf("sensor fan_curve = %+v, want %+v", c.Sensors[0].FanCurve, want)
+	}
+}
+
+func TestLoadSensorWithoutFanCurveLeavesItUnset(t *testing.T) {
+	c, err := Load(writeConfig(t, minimalYAML))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if c.Sensors[0].FanCurve != nil {
+		t.Errorf("sensor fan_curve = %+v, want unset", c.Sensors[0].FanCurve)
 	}
 }
 
@@ -405,6 +428,23 @@ func TestValidate(t *testing.T) {
 			name:    "fan curve duplicate temp",
 			mutate:  func(c *Config) { c.FanCurve[1].Temp = c.FanCurve[0].Temp },
 			wantErr: "must be greater than the previous breakpoint",
+		},
+		{
+			name:    "sensor fan curve empty list",
+			mutate:  func(c *Config) { c.Sensors[0].FanCurve = []CurvePoint{} },
+			wantErr: `sensors[0] "cpu": fan_curve breakpoint`,
+		},
+		{
+			name:    "sensor fan curve percent out of range",
+			mutate:  func(c *Config) { c.Sensors[0].FanCurve = []CurvePoint{{Temp: 70, Percent: 120}} },
+			wantErr: `sensors[0] "cpu": fan_curve[0]: percent 120 out of range 0-100`,
+		},
+		{
+			name: "sensor fan curve not ascending",
+			mutate: func(c *Config) {
+				c.Sensors[0].FanCurve = []CurvePoint{{Temp: 80, Percent: 10}, {Temp: 75, Percent: 100}}
+			},
+			wantErr: `sensors[0] "cpu": fan_curve[1]: temp 75 must be greater than the previous breakpoint`,
 		},
 		{
 			name:    "min fan speed negative",
