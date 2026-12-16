@@ -270,7 +270,17 @@ func (c *Controller) readSensor(ctx context.Context, s config.Sensor) (float64, 
 func (c *Controller) handleFetchFailure(ctx context.Context) {
 	c.consecutiveFailures++
 	c.log.Warn("fetch failed", "failures", c.consecutiveFailures, "max", c.cfg.MaxFetchFailures)
-	if c.inFailSafe || c.consecutiveFailures < c.cfg.MaxFetchFailures {
+	if c.inFailSafe {
+		c.log.Debug("reasserting fail-safe fan speed", "percent", c.cfg.FetchFailureFanSpeed)
+		if err := c.ipmi.SetManual(ctx); err != nil {
+			c.log.Warn("failed to reassert manual fan control for fail-safe", "err", err)
+		}
+		if err := c.ipmi.SetSpeed(ctx, c.cfg.FetchFailureFanSpeed); err != nil {
+			c.log.Warn("failed to reassert fail-safe fan speed", "err", err)
+		}
+		return
+	}
+	if c.consecutiveFailures < c.cfg.MaxFetchFailures {
 		return
 	}
 

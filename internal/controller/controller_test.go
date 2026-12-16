@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -683,18 +684,19 @@ func TestHandleFetchFailureUsesConfiguredSpeed(t *testing.T) {
 	}
 }
 
-func TestHandleFetchFailureIsIdempotent(t *testing.T) {
+func TestHandleFetchFailureReassertsFailSafe(t *testing.T) {
 	cfg := baseConfig()
+	cfg.FetchFailureFanSpeed = 70
 	cfg.MaxFetchFailures = 1
 	c, _, fi := newHarness(t, cfg)
 
 	c.handleFetchFailure(context.Background())
-	before := len(fi.log)
 	c.handleFetchFailure(context.Background())
 	c.handleFetchFailure(context.Background())
 
-	if len(fi.log) != before {
-		t.Errorf("ipmi log grew to %v, want no repeat commands while already in fail-safe", fi.log)
+	sameCalls(t, fi.log, []string{"SetManual", "SetSpeed", "SetManual", "SetSpeed", "SetManual", "SetSpeed"})
+	if !slices.Equal(fi.speeds, []int{70, 70, 70}) {
+		t.Errorf("speeds = %v, want the fail-safe speed reasserted", fi.speeds)
 	}
 	if c.consecutiveFailures != 3 {
 		t.Errorf("consecutiveFailures = %d, want it to keep counting", c.consecutiveFailures)
