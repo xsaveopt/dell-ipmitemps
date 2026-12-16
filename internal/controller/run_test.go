@@ -82,7 +82,7 @@ func TestRunDisablesPCIeCoolingBeforeManual(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 
-	sameCalls(t, fi.log, []string{"Ping", "DisablePCIeCooling", "SetManual", "SetSpeed", "SetAuto", "EnablePCIeCooling"})
+	sameCalls(t, fi.log, []string{"Ping", "DisablePCIeCooling", "SetManual", "SetManual", "SetSpeed", "SetAuto", "EnablePCIeCooling"})
 }
 
 func TestRunContinuesWhenPCIeCoolingCannotBeDisabled(t *testing.T) {
@@ -120,7 +120,7 @@ func TestRunRestoresAutoOnCancel(t *testing.T) {
 		t.Fatalf("Run: %v, want a clean exit on cancel", err)
 	}
 
-	sameCalls(t, fi.log, []string{"Ping", "SetManual", "SetSpeed", "SetAuto", "EnablePCIeCooling"})
+	sameCalls(t, fi.log, []string{"Ping", "SetManual", "SetManual", "SetSpeed", "SetAuto", "EnablePCIeCooling"})
 	if _, err := os.Stat(c.statePath); err == nil {
 		t.Error("want the state file removed on shutdown")
 	}

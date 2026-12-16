@@ -143,6 +143,7 @@ func (c *Controller) poll(ctx context.Context) {
 		return
 	}
 
+	resumed := false
 	if c.inAutoMode {
 		c.log.Info("temperatures normal — resuming manual control")
 		if err := c.ipmi.SetManual(ctx); err != nil {
@@ -156,6 +157,7 @@ func (c *Controller) poll(ctx context.Context) {
 		}
 		c.inAutoMode = false
 		c.lastSpeed = -1
+		resumed = true
 	}
 
 	if c.inFailSafe {
@@ -186,6 +188,12 @@ func (c *Controller) poll(ctx context.Context) {
 	}
 	if target < floor {
 		target = floor
+	}
+
+	if !resumed {
+		if err := c.ipmi.SetManual(ctx); err != nil {
+			c.log.Warn("failed to reassert manual fan control", "err", err)
+		}
 	}
 
 	if target == c.lastSpeed {
